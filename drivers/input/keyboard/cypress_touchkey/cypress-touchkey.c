@@ -2507,6 +2507,19 @@ static int cypress_touchkey_probe(struct i2c_client *client,
 	}
 #endif
 
+	/* g906-noled: turn off the key backlight that the bootloader left on */
+	if (info->pdata->ldo_flag) {
+		if (!info->vdd_led)
+			info->vdd_led = regulator_get(&client->dev, "vdd_led");
+		if (IS_ERR(info->vdd_led)) {
+			info->vdd_led = NULL;
+		} else if (!regulator_set_voltage(info->vdd_led, 3300000, 3300000) &&
+			   !regulator_enable(info->vdd_led)) {
+			regulator_disable(info->vdd_led);
+			dev_info(&client->dev, "g906: key backlight off at boot\n");
+		}
+	}
+
 	info->is_powering_on = false;
 	info->init_done = true;
 
